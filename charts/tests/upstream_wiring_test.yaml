@@ -26,7 +26,7 @@ tests:
           value: Recreate
       - equal:
           path: spec.template.spec.containers[0].image
-          value: infisical/cli:0.43.84
+          value: infisical/cli:0.44.6
       - equal:
           path: spec.template.spec.containers[0].resources
           value:
@@ -46,7 +46,14 @@ tests:
             - --domain=https://infisical.example.test
             - --token=$(INFISICAL_ENROLLMENT_TOKEN)
             - --target-relay-name=fake-relay
+            - --listen-address=gw-1.example.test:8443
             - --pam-session-recording-path=/var/lib/infisical/session_recordings
+      - equal:
+          path: spec.template.spec.containers[0].ports
+          value:
+            - name: http
+              containerPort: 8443
+              protocol: TCP
       - contains:
           path: spec.template.spec.containers[0].env
           content:
@@ -89,15 +96,25 @@ tests:
             resources:
               requests:
                 storage: 5Gi
-  - it: keeps the gateway Service port
+  - it: renders no upstream Service without a listen address
     template: charts/infisical-gateway/templates/service.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: exposes the listen port on the upstream Service
+    template: charts/infisical-gateway/templates/service.yaml
+    values:
+      - ../ci/all-on-values.yaml
     asserts:
       - equal:
           path: metadata.name
           value: infisical-gateway
       - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
           path: spec.ports[0].port
-          value: 80
+          value: 8443
   - it: keeps the gateway ServiceAccount name
     template: charts/infisical-gateway/templates/serviceaccount.yaml
     asserts:

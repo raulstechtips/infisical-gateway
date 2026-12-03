@@ -1,0 +1,62 @@
+suite: LoadBalancer Service for direct listen
+templates:
+  - templates/loadbalancer-service.yaml
+release:
+  name: infisical-gateway
+  namespace: infisical-gateway
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: pins the MetalLB address and uses the listen port
+    values:
+      - ../ci/all-on-values.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: infisical-gateway-lb
+      - equal:
+          path: metadata.annotations
+          value:
+            metallb.io/loadBalancerIPs: 192.0.2.12
+      - equal:
+          path: spec.type
+          value: LoadBalancer
+      - equal:
+          path: spec.ports
+          value:
+            - name: gateway
+              port: 8443
+              targetPort: 8443
+              protocol: TCP
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: infisical-gateway
+            app.kubernetes.io/instance: infisical-gateway
+  - it: requires the address
+    values:
+      - ../ci/all-on-values.yaml
+    set:
+      loadBalancer.ip: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: loadBalancer.ip is required when loadBalancer.enabled is true
+  - it: requires a listen address
+    values:
+      - ../ci/all-on-values.yaml
+    set:
+      infisical-gateway.gateway.listenAddress: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: infisical-gateway.gateway.listenAddress is required when loadBalancer.enabled is true
+  - it: rejects unknown loadBalancer keys
+    set:
+      loadBalancer.foo: x
+    asserts:
+      - failedTemplate:
+          errorMessage: |
+            values don't meet the specifications of the schema(s) in the following chart(s):
+            infisical-gateway:
+            - loadBalancer: Additional property foo is not allowed

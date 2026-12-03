@@ -15,8 +15,14 @@ enrollmentSecret:
   recursive: true
   refreshInterval: 60s
 
-# Upstream 1.2.0 defaults already match the live image, PVC size (5Gi),
-# accessModes (ReadWriteOnce), Service and security contexts.
+# LoadBalancer Service for a direct-listen gateway, with a fixed MetalLB address.
+# Needs infisical-gateway.gateway.listenAddress; the Service uses its port.
+loadBalancer:
+  enabled: false
+  ip: ""
+
+# Upstream 1.6.1 defaults already match the live PVC size (5Gi),
+# accessModes (ReadWriteOnce) and security contexts.
 # Only differences from upstream defaults are listed.
 infisical-gateway:
   gateway:
