@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["infisical", "enrollmentSecret", "infisical-gateway"],
+  "required": ["infisical", "enrollmentSecret", "loadBalancer", "infisical-gateway"],
   "properties": {
     "global": { "type": "object" },
     "infisical-gateway": { "type": "object" },
@@ -34,6 +34,15 @@
         "secretPath": { "type": "string", "minLength": 1 },
         "recursive": { "type": "boolean" },
         "refreshInterval": { "type": "string", "minLength": 1 }
+      }
+    },
+    "loadBalancer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "ip"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "ip": { "type": "string" }
       }
     }
   }

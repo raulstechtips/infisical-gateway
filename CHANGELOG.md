@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional LoadBalancer Service `<release>-lb` for direct-listen gateways, with a fixed MetalLB address (`loadBalancer.enabled`, `loadBalancer.ip`).
+
 ### Changed
+
+- Upgrade the upstream infisical-gateway chart from 1.2.0 to 1.6.1 (CLI image `0.43.84` to `0.44.6`). It adds `gateway.listenAddress` for direct listen.
+- Upstream now renders its ClusterIP Service only when `gateway.listenAddress` is set. A relay-only gateway loses its unused Service on upgrade.
+- Turn off `argo-deploy` in the pipeline, so a build does not change the DEV Application.
 
 ### Fixed
 

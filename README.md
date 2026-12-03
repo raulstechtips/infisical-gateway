@@ -2,10 +2,12 @@
 
 ## Purpose
 
-This wrapper uses the unchanged Infisical Gateway chart 1.2.0 from Cloudsmith.
+This wrapper uses the unchanged Infisical Gateway chart 1.6.1 from Cloudsmith.
 The upstream chart appVersion is 1.1.0; its default CLI image is
-`infisical/cli:0.43.84`. The wrapper adds one InfisicalStaticSecret for the
-enrollment token. The pipeline publishes the chart to GHCR.
+`infisical/cli:0.44.6`. The wrapper adds one InfisicalStaticSecret for the
+enrollment token and an optional LoadBalancer Service for direct listen.
+The pipeline publishes the chart to GHCR. `argo-deploy` is off, so a build
+does not change the `targetRevision` in `cluster-config`.
 
 ## Before first install
 
@@ -35,6 +37,8 @@ enrollment token. The pipeline publishes the chart to GHCR.
 | `enrollmentSecret.secretPath` | `/infisical/gateway` | Source path |
 | `enrollmentSecret.recursive` | `true` | Include child paths, as live |
 | `enrollmentSecret.refreshInterval` | `60s` | Source refresh interval |
+| `loadBalancer.enabled` | `false` | Add Service `<release>-lb` of type LoadBalancer |
+| `loadBalancer.ip` | empty | MetalLB address, set with the `metallb.io/loadBalancerIPs` annotation |
 | `infisical-gateway` | object | Values passed unchanged to upstream |
 
 Only upstream overrides are listed in `charts/values.yaml`. The default image,
@@ -47,6 +51,25 @@ and Infisical connection. It enables token enrollment with those settings,
 because upstream requires the gateway name and domain when enrollment is on.
 The default render leaves enrollment off and is a validation baseline, not the
 deployment configuration. No IngressRoute is needed for this gateway.
+
+## Direct listen
+
+In direct-listen mode, Infisical connects to the gateway. No relay is used.
+
+1. Set `infisical-gateway.gateway.listenAddress` to `host:port`, for example
+   `gw-1.example.com:8443`. The address goes into the gateway certificate.
+   Infisical and the PAM clients must resolve and reach it.
+2. Set `loadBalancer.enabled: true` and `loadBalancer.ip` to a free address in
+   the MetalLB pool. The DNS name in step 1 must point to this address.
+3. Do not set `relayName` unless the gateway must run in both modes.
+
+The chart fails when `loadBalancer.enabled` is true and `listenAddress` or
+`loadBalancer.ip` is empty. Upstream also makes a ClusterIP Service on the
+same port when `listenAddress` is set.
+
+To run more than one gateway in a namespace, use one release for each gateway.
+Give each release its own `gateway.name`, enrollment Secret name and Infisical
+secret path.
 
 ## Upgrades
 

@@ -1,0 +1,25 @@
+{{- if .Values.loadBalancer.enabled }}
+{{- $upstream := index .Values "infisical-gateway" }}
+{{- $listenAddress := required "infisical-gateway.gateway.listenAddress is required when loadBalancer.enabled is true" $upstream.gateway.listenAddress }}
+{{- $port := splitList ":" $listenAddress | last }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ printf "%s-lb" .Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "infisical-gateway-wrapper.labels" . | nindent 4 }}
+  annotations:
+    metallb.io/loadBalancerIPs: {{ required "loadBalancer.ip is required when loadBalancer.enabled is true" .Values.loadBalancer.ip | quote }}
+spec:
+  type: LoadBalancer
+  ports:
+    - name: gateway
+      port: {{ $port | int }}
+      targetPort: {{ $port | int }}
+      protocol: TCP
+  # Same selector as the upstream Deployment.
+  selector:
+    app.kubernetes.io/name: {{ default "infisical-gateway" $upstream.nameOverride | trunc 63 | trimSuffix "-" }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

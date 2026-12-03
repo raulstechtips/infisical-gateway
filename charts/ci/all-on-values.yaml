@@ -7,11 +7,15 @@ infisical:
   environmentSlug: fake-environment
 enrollmentSecret:
   enabled: true
+loadBalancer:
+  enabled: true
+  ip: 192.0.2.12
 infisical-gateway:
   gateway:
     name: fake-gateway
     domain: https://infisical.example.test
     relayName: fake-relay
+    listenAddress: gw-1.example.test:8443
     enrollment:
       method: token
   persistence:
