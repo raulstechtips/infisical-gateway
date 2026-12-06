@@ -1,5 +1,42 @@
-# Environment settings live in cluster-config/apps/dev/infisical-gateway.yaml.
+# Environment settings live in cluster-config/apps/<env>/infisical-gateway/.
 # No secret values belong in this file.
+
+# prod renders the NetworkPolicy; dev renders none. global.activeProfile wins.
+activeProfile: prod
+
+# Used only when the active profile is prod. The gateway pods of this release get a default deny, then:
+# ingress on the listen port from the Infisical pods and from clientCidrs (PAM CLI clients);
+# egress to DNS, Traefik (Infisical API), the API server (Kubernetes auth), extraEgress (PAM resources)
+# and public internet addresses.
+networkPolicy:
+  # The Infisical server pods. They connect to the gateway (health checks, browser PAM sessions).
+  infisical:
+    namespace: infisical
+    podLabels:
+      app: infisical-standalone
+      component: infisical
+  # Client addresses that connect from outside the cluster, for example the PAM CLI over VPN.
+  # The LoadBalancer Service uses externalTrafficPolicy Local, so the pod sees the real client address.
+  clientCidrs: []
+  apiServer:
+    port: 6443
+    # global.apiServerCidrs wins. Both empty: any address on the port.
+    cidrs: []
+  traefik:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik
+    # Traefik pod port behind the LoadBalancer 443 (internal hosts such as Infisical).
+    websecurePort: 8443
+  # More egress rules (NetworkPolicy egress rule list), for example the PAM resources.
+  extraEgress: []
+  publicEgress:
+    # Address ranges blocked inside the public internet rule (private and link-local).
+    except:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 169.254.0.0/16
 infisical:
   authRef:
     name: ""
@@ -21,8 +58,7 @@ loadBalancer:
   enabled: false
   ip: ""
 
-# Upstream 1.6.1 defaults already match the live PVC size (5Gi),
-# accessModes (ReadWriteOnce) and security contexts.
+# Upstream 1.6.1 defaults already match the live PVC size (5Gi) and accessModes (ReadWriteOnce).
 # Only differences from upstream defaults are listed.
 infisical-gateway:
   gateway:
@@ -31,6 +67,19 @@ infisical-gateway:
         # The token is synced by enrollmentSecret, never passed as a chart value.
         existingSecretRef: infisical-gateway-enrollment-token
     # Set method=token with name/domain in apps/dev: upstream requires these together.
+  # Pod Security restricted level.
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
   resources:
     limits:
       memory: 256Mi

@@ -1,0 +1,26 @@
+suite: Pod Security restricted level
+templates:
+  - charts/infisical-gateway/templates/deployment.yaml
+release:
+  name: infisical-gateway
+  namespace: infisical-gateway
+tests:
+  - it: sets the restricted fields on the pod and the container
+    values:
+      - ../ci/all-on-values.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

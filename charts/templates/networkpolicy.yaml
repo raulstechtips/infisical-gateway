@@ -1,0 +1,82 @@
+{{- if eq (include "infisical-gateway-wrapper.activeProfile" .) "prod" }}
+{{- /*
+prod only: deny all traffic to and from the gateway pods of this release, then allow only what the gateway needs.
+One policy for each release, because several gateway releases share one namespace.
+Other profiles (dev) render no NetworkPolicy.
+*/ -}}
+{{- $np := .Values.networkPolicy }}
+{{- $upstream := index .Values "infisical-gateway" }}
+{{- $apiCidrs := dig "apiServerCidrs" list (.Values.global | default dict) | default $np.apiServer.cidrs }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "infisical-gateway-wrapper.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "infisical-gateway-wrapper.podSelectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  {{- if $upstream.gateway.listenAddress }}
+  ingress:
+    # Direct listen: the Infisical pods and the allowed clients (PAM CLI) connect to the listen port.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $np.infisical.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $np.infisical.podLabels | nindent 14 }}
+        {{- range $np.clientCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - port: {{ splitList ":" $upstream.gateway.listenAddress | last | int }}
+          protocol: TCP
+  {{- end }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    # Infisical API through Traefik (internal address of the Infisical host).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $np.traefik.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $np.traefik.podLabels | nindent 14 }}
+      ports:
+        - { port: {{ $np.traefik.websecurePort }}, protocol: TCP }
+    # Kubernetes API server (Kubernetes auth through the gateway). The policy sees the node IPs, not the Service IP.
+    - {{- if $apiCidrs }}
+      to:
+        {{- range $apiCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      {{- end }}
+      ports:
+        - { port: {{ $np.apiServer.port }}, protocol: TCP }
+    {{- with $np.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    # Public internet only. Private and link-local ranges stay blocked.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml $np.publicEgress.except | nindent 14 }}
+{{- end }}
