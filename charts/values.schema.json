@@ -2,9 +2,61 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["infisical", "enrollmentSecret", "loadBalancer", "infisical-gateway"],
+  "required": ["activeProfile", "networkPolicy", "infisical", "enrollmentSecret", "loadBalancer", "infisical-gateway"],
   "properties": {
-    "global": { "type": "object" },
+    "global": {
+      "type": "object",
+      "properties": {
+        "activeProfile": { "enum": ["prod", "dev"] },
+        "apiServerCidrs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "activeProfile": { "enum": ["prod", "dev"] },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["infisical", "clientCidrs", "apiServer", "traefik", "extraEgress", "publicEgress"],
+      "properties": {
+        "infisical": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namespace", "podLabels"],
+          "properties": {
+            "namespace": { "type": "string", "minLength": 1 },
+            "podLabels": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } }
+          }
+        },
+        "clientCidrs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "apiServer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["port", "cidrs"],
+          "properties": {
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "cidrs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        },
+        "traefik": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namespace", "podLabels", "websecurePort"],
+          "properties": {
+            "namespace": { "type": "string", "minLength": 1 },
+            "podLabels": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } },
+            "websecurePort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "extraEgress": { "type": "array", "items": { "type": "object" } },
+        "publicEgress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["except"],
+          "properties": {
+            "except": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      }
+    },
     "infisical-gateway": { "type": "object" },
     "infisical": {
       "type": "object",

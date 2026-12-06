@@ -39,11 +39,20 @@ does not change the `targetRevision` in `cluster-config`.
 | `enrollmentSecret.refreshInterval` | `60s` | Source refresh interval |
 | `loadBalancer.enabled` | `false` | Add Service `<release>-lb` of type LoadBalancer |
 | `loadBalancer.ip` | empty | MetalLB address, set with the `metallb.io/loadBalancerIPs` annotation |
+| `activeProfile` | `prod` | `prod` renders the NetworkPolicy. `dev` renders none. `global.activeProfile` wins |
+| `networkPolicy.infisical.*` | `infisical`, `app: infisical-standalone`, `component: infisical` | The Infisical server pods, allowed to the listen port |
+| `networkPolicy.clientCidrs` | `[]` | Client addresses outside the cluster (PAM CLI) allowed to the listen port |
+| `networkPolicy.apiServer` | `port: 6443`, `cidrs: []` | API server egress (Kubernetes auth). `global.apiServerCidrs` wins over `cidrs`. Both empty: any address on the port |
+| `networkPolicy.traefik.*` | `traefik`, `app.kubernetes.io/name: traefik`, `websecurePort: 8443` | Traefik pods, the egress path to the Infisical host |
+| `networkPolicy.extraEgress` | `[]` | More egress rules (NetworkPolicy egress rule list), for example the PAM resources |
+| `networkPolicy.publicEgress.except` | RFC 1918 and link-local ranges | Ranges blocked in the public internet egress |
 | `infisical-gateway` | object | Values passed unchanged to upstream |
 
 Only upstream overrides are listed in `charts/values.yaml`. The default image,
-5Gi capacity, ReadWriteOnce access mode, enabled persistence, empty existingClaim,
-Service and security settings already match live. Resource overrides preserve
+5Gi capacity, ReadWriteOnce access mode, enabled persistence, empty existingClaim
+and Service already match live. The security contexts add the Pod Security
+`restricted` fields: no privilege escalation, drop all capabilities and the
+`RuntimeDefault` seccomp profile. Resource overrides preserve
 the live 10m CPU request and 256Mi memory limit.
 
 The environment file holds the gateway name, domain, relay name, storage class
@@ -66,6 +75,22 @@ In direct-listen mode, Infisical connects to the gateway. No relay is used.
 The chart fails when `loadBalancer.enabled` is true and `listenAddress` or
 `loadBalancer.ip` is empty. Upstream also makes a ClusterIP Service on the
 same port when `listenAddress` is set.
+
+## Network policy
+
+With the `prod` profile, each release renders one NetworkPolicy named
+`<release>` for its gateway pod. All other traffic to and from the pod is denied.
+
+| Direction | Allowed |
+| --- | --- |
+| Ingress on the listen port | Infisical server pods, `networkPolicy.clientCidrs` |
+| Egress | DNS, Traefik (Infisical API), API server, `networkPolicy.extraEgress`, public internet |
+
+The LoadBalancer Service uses `externalTrafficPolicy: Local`. With `Cluster`,
+kube-proxy changes the source of every connection through the LoadBalancer
+address to a node address, also for pods, so the policy cannot match the
+Infisical pods or a client address. With `Local`, MetalLB announces the address
+only from the node that runs the gateway pod.
 
 To run more than one gateway in a namespace, use one release for each gateway.
 Give each release its own `gateway.name`, enrollment Secret name and Infisical

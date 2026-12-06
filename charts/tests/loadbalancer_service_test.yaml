@@ -24,6 +24,9 @@ tests:
           path: spec.type
           value: LoadBalancer
       - equal:
+          path: spec.externalTrafficPolicy
+          value: Local
+      - equal:
           path: spec.ports
           value:
             - name: gateway

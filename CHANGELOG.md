@@ -10,12 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Optional LoadBalancer Service `<release>-lb` for direct-listen gateways, with a fixed MetalLB address (`loadBalancer.enabled`, `loadBalancer.ip`).
+- Add `activeProfile` (default `prod`, `global.activeProfile` wins). With `prod`, one NetworkPolicy for each release denies all traffic to and from the gateway pod, then allows: ingress on the listen port from the Infisical server pods and `networkPolicy.clientCidrs`; egress to DNS, Traefik, the API server, `networkPolicy.extraEgress` and the public internet ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
 
 ### Changed
 
 - Upgrade the upstream infisical-gateway chart from 1.2.0 to 1.6.1 (CLI image `0.43.84` to `0.44.6`). It adds `gateway.listenAddress` for direct listen.
 - Upstream now renders its ClusterIP Service only when `gateway.listenAddress` is set. A relay-only gateway loses its unused Service on upgrade.
 - Turn off `argo-deploy` in the pipeline, so a build does not change the DEV Application.
+- Meet the Pod Security `restricted` level: the gateway pod uses the `RuntimeDefault` seccomp profile, and the container blocks privilege escalation and drops all capabilities ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
+- Set `externalTrafficPolicy: Local` on the LoadBalancer Service, so the gateway pod sees the real client address and the NetworkPolicy can allow single clients ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
 
 ### Fixed
 

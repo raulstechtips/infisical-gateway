@@ -1,0 +1,140 @@
+suite: Prod NetworkPolicy
+templates:
+  - templates/networkpolicy.yaml
+release:
+  name: infisical-gateway
+  namespace: infisical-gateway
+tests:
+  - it: renders one policy for the release pods with the prod profile
+    values:
+      - ../ci/all-on-values.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: infisical-gateway
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: infisical-gateway
+            app.kubernetes.io/instance: infisical-gateway
+      - equal:
+          path: spec.policyTypes
+          value: [Ingress, Egress]
+  - it: renders nothing with the dev profile
+    values:
+      - ../ci/all-on-values.yaml
+    set:
+      activeProfile: dev
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: lets global.activeProfile win
+    values:
+      - ../ci/all-on-values.yaml
+    set:
+      global.activeProfile: dev
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: allows the listen port from the Infisical pods and the client addresses only
+    values:
+      - ../ci/all-on-values.yaml
+    set:
+      networkPolicy.clientCidrs: [192.0.2.50/32]
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: infisical
+                  podSelector:
+                    matchLabels:
+                      app: infisical-standalone
+                      component: infisical
+                - ipBlock:
+                    cidr: 192.0.2.50/32
+              ports:
+                - port: 8443
+                  protocol: TCP
+  - it: allows no ingress without a listen address
+    values:
+      - ../ci/all-on-values.yaml
+    set:
+      loadBalancer.enabled: false
+      infisical-gateway.gateway.listenAddress: ""
+    asserts:
+      - isNull:
+          path: spec.ingress
+  - it: allows DNS, Traefik, the API server, extra rules and the public internet
+    values:
+      - ../ci/all-on-values.yaml
+    set:
+      global.apiServerCidrs: [192.0.2.0/24]
+      networkPolicy.extraEgress:
+        - to:
+            - ipBlock:
+                cidr: 198.51.100.0/24
+          ports:
+            - port: 22
+              protocol: TCP
+    asserts:
+      - equal:
+          path: spec.egress[0].ports
+          value:
+            - { port: 53, protocol: UDP }
+            - { port: 53, protocol: TCP }
+      - equal:
+          path: spec.egress[1]
+          value:
+            to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: traefik
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: traefik
+            ports:
+              - { port: 8443, protocol: TCP }
+      - equal:
+          path: spec.egress[2]
+          value:
+            to:
+              - ipBlock:
+                  cidr: 192.0.2.0/24
+            ports:
+              - { port: 6443, protocol: TCP }
+      - equal:
+          path: spec.egress[3]
+          value:
+            to:
+              - ipBlock:
+                  cidr: 198.51.100.0/24
+            ports:
+              - { port: 22, protocol: TCP }
+      - equal:
+          path: spec.egress[4].to[0].ipBlock
+          value:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+  - it: allows any API server address on the port when no CIDR is set
+    values:
+      - ../ci/all-on-values.yaml
+    asserts:
+      - equal:
+          path: spec.egress[2]
+          value:
+            ports:
+              - { port: 6443, protocol: TCP }
+  - it: rejects an unknown profile
+    set:
+      activeProfile: staging
+    asserts:
+      - failedTemplate:
+          errorMessage: |
+            values don't meet the specifications of the schema(s) in the following chart(s):
+            infisical-gateway:
+            - activeProfile: activeProfile must be one of the following: "prod", "dev"

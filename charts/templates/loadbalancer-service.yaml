@@ -13,6 +13,8 @@ metadata:
     metallb.io/loadBalancerIPs: {{ required "loadBalancer.ip is required when loadBalancer.enabled is true" .Values.loadBalancer.ip | quote }}
 spec:
   type: LoadBalancer
+  # Keep the client address, so the NetworkPolicy can allow single clients (Cluster changes it to a node address).
+  externalTrafficPolicy: Local
   ports:
     - name: gateway
       port: {{ $port | int }}
@@ -20,6 +22,5 @@ spec:
       protocol: TCP
   # Same selector as the upstream Deployment.
   selector:
-    app.kubernetes.io/name: {{ default "infisical-gateway" $upstream.nameOverride | trunc 63 | trimSuffix "-" }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "infisical-gateway-wrapper.podSelectorLabels" . | nindent 4 }}
 {{- end }}
