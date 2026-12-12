@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [1.0.0] - 2026-12-12
+
+### Added
+
 - [DEVSECOPS-245](https://raulstechtips.atlassian.net/browse/DEVSECOPS-245)
     - Fix CHANGELOG format.
     - Update Shared Jenkins Library to 1.0.0
@@ -29,9 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Meet the Pod Security `restricted` level: the gateway pod uses the `RuntimeDefault` seccomp profile, and the container blocks privilege escalation and drops all capabilities.
     - Set `externalTrafficPolicy: Local` on the LoadBalancer Service, so the gateway pod sees the real client address and the NetworkPolicy can allow single clients.
 
-### Fixed
-
 ## [0.1.0] - 2026-11-08
 
-[Unreleased]: https://github.com/raulstechtips/infisical-gateway/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/infisical-gateway/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/raulstechtips/infisical-gateway/compare/0.1.0...1.0.0
 [0.1.0]: https://github.com/raulstechtips/infisical-gateway/releases/tag/0.1.0
