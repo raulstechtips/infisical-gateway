@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [DEVSECOPS-245](https://raulstechtips.atlassian.net/browse/DEVSECOPS-245)
+    - Fix CHANGELOG format.
+    - Update Shared Jenkins Library to 1.0.0
+
 - [DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)
     - Optional LoadBalancer Service `<release>-lb` for direct-listen gateways, with a fixed MetalLB address (`loadBalancer.enabled`, `loadBalancer.ip`).
     - Add `activeProfile` (default `prod`, `global.activeProfile` wins). With `prod`, one NetworkPolicy for each release denies all traffic to and from the gateway pod, then allows: ingress on the listen port from the Infisical server pods and `networkPolicy.clientCidrs`; egress to DNS, Traefik, the API server, `networkPolicy.extraEgress` and the public internet.
