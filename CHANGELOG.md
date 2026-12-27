@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Dependency updates
+  - Upgrade `jenkins-shared-library` from `1.2.0` to `1.3.0`.
+
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
   - Upgrade `jenkins-shared-library` from `1.1.0` to `1.2.0`.
 
