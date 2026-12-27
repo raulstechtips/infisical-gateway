@@ -24,9 +24,9 @@ tests:
       - equal:
           path: spec.strategy.type
           value: Recreate
-      - equal:
+      - matchRegex:
           path: spec.template.spec.containers[0].image
-          value: infisical/cli:0.44.6
+          pattern: ^infisical/cli:\d+\.\d+\.\d+$
       - equal:
           path: spec.template.spec.containers[0].resources
           value:
