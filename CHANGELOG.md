@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+## [1.0.1] - 2026-12-28
+
+### Changed
+
 - Dependency updates
   - Upgrade `jenkins-shared-library` from `1.2.0` to `1.3.0`.
 
@@ -50,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-11-08
 
-[Unreleased]: https://github.com/raulstechtips/infisical-gateway/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/infisical-gateway/compare/1.0.1...HEAD
+[1.0.1]: https://github.com/raulstechtips/infisical-gateway/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/raulstechtips/infisical-gateway/compare/0.1.0...1.0.0
 [0.1.0]: https://github.com/raulstechtips/infisical-gateway/releases/tag/0.1.0
